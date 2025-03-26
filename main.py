@@ -54,7 +54,8 @@ def batch_upload_data(
     create_database_if_not_exists(conn_uri_base, "delme")
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
-    num_rows = connection.execute("SELECT COUNT(1) FROM inventory").df().fetchone()[0]
+    # TODO swap this for polars and drop the pandas dep
+    num_rows = connection.execute("SELECT COUNT(1) FROM inventory").pl().limit().item()
 
     # Process data with progress bar
     with tqdm(total=num_rows, desc="Uploading data") as pbar:
