@@ -8,6 +8,7 @@ def main():
     # Connect to database
     connection = duckdb.connect("/home/ryan/work/gforce/Projects/Pipeline/file.duckdb")
     # "postgres", "postgres", "localhost", "5432", "postgres"
+     #Use .env to get PGPASSWORD AI!
 
 
 def batch_upload_data(
