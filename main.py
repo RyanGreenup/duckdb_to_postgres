@@ -2,13 +2,26 @@ import duckdb
 from duckdb import DuckDBPyConnection
 import polars as pl
 from tqdm import tqdm
+import os
+from dotenv import load_dotenv
 
 
 def main():
+    # Load environment variables from .env file
+    load_dotenv()
+    
     # Connect to database
     connection = duckdb.connect("/home/ryan/work/gforce/Projects/Pipeline/file.duckdb")
-    # "postgres", "postgres", "localhost", "5432", "postgres"
-     #Use .env to get PGPASSWORD AI!
+    
+    # Get PostgreSQL credentials from environment variables
+    pg_user = os.getenv("PGUSER", "postgres")
+    pg_password = os.getenv("PGPASSWORD", "postgres")
+    pg_host = os.getenv("PGHOST", "localhost")
+    pg_port = os.getenv("PGPORT", "5432")
+    pg_database = os.getenv("PGDATABASE", "postgres")
+    
+    # Example usage:
+    # batch_upload_data(connection, pg_user, pg_host, pg_password, pg_port, pg_database, "inventory")
 
 
 def batch_upload_data(
