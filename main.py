@@ -1,0 +1,136 @@
+import duckdb
+from duckdb import DuckDBPyConnection
+import polars as pl
+
+
+def main():
+    # Connect to database
+    connection = duckdb.connect("/home/ryan/work/gforce/Projects/Pipeline/file.duckdb")
+    # "postgres", "postgres", "localhost", "5432", "postgres"
+
+
+def batch_upload_data(
+    connection: DuckDBPyConnection,
+    user: str,
+    host: str,
+    password: str,
+    port: str,
+    database: str,
+    table_name,
+):
+    """
+    Table Name is shared between duckdb and postgres
+    Creates Database if needed
+    """
+    # Define batch size
+    batch_size = 5  # Adjust based on your memory capacity and data size
+
+    # Step 2: Query data in batches
+    # Example query, modify with your actual table and condition
+    query = "SELECT * FROM inventory"
+
+    # Initialize an offset for pagination
+    offset = 0
+    batch_number = 1
+
+    conn_uri_base = make_conn_string(user, password, host, port, "postgres")
+    conn_uri = make_conn_string(user, password, host, port, database)
+    create_database_if_not_exists(conn_uri_base, "delme")
+
+    # Finish this line by getting the number of variables AI!
+    # Get the number of rows with SELECT COUNT(1) FROM table_name
+    num_rows =
+
+    while True:
+        # Fetch batch from DuckDB
+        batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
+        df = connection.execute(batch_query).pl()
+
+        # Break loop if no more data
+        if len(df) == 0:
+            break
+
+        # Print the DataFrame
+        print(df)
+
+        # Create the Database if it doesn't exist
+
+        # df.write_database(table_name="invento
+        # conn)
+        df.write_database(table_name, connection=conn_uri)
+
+        # Update offset and batch number
+        offset += batch_size
+        batch_number += 1
+
+    # Clean up
+    connection.close()
+
+
+def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
+    """
+    Check if a database exists and create it if it doesn't.
+
+    Args:
+        conn_string: PostgreSQL connection string to connect to the server
+        database_name: Name of the database to check/create
+
+    Returns:
+        True if the database was created, False if it already existed
+    """
+    import psycopg2
+    from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+
+    # Extract connection parameters without the database
+    parts = conn_string.split("/")
+    base_conn_string = "/".join(parts[:-1]) + "/postgres"
+
+    try:
+        # Connect to the default postgres database
+        conn = psycopg2.connect(base_conn_string)
+        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
+        cursor = conn.cursor()
+
+        # Check if database exists
+        cursor.execute("SELECT 1 FROM pg_database WHERE datname = %s", (database_name,))
+        exists = cursor.fetchone() is not None
+
+        if not exists:
+            # Create the database
+            cursor.execute(f"CREATE DATABASE {database_name}")
+            print(f"Database '{database_name}' created successfully")
+            cursor.close()
+            conn.close()
+            return True
+        else:
+            print(f"Database '{database_name}' already exists")
+            cursor.close()
+            conn.close()
+            return False
+
+    except Exception as e:
+        print(f"Error creating database: {e}")
+        return False
+
+
+def make_conn_string(
+    user: str, password: str, host: str, port: str, database: str
+) -> str:
+    """
+    Create a PostgreSQL connection string.
+
+    Args:
+        user: Database username
+        password: Database password
+        host: Database server hostname or IP
+        port: Database server port
+        database: Database name
+
+    Returns:
+        PostgreSQL connection string
+    """
+    return f"postgresql://{user}:{password}@{host}:{port}/{database}"
+
+
+if __name__ == "__main__":
+    main()
