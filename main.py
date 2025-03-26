@@ -38,8 +38,9 @@ def batch_upload_data(
     create_database_if_not_exists(conn_uri_base, "delme")
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
-    num_rows = connection.execute("SELECT COUNT(1) FROM inventory").fetchone()[0]
+    num_rows = connection.execute("SELECT COUNT(1) FROM inventory").df().fetchone()[0]
 
+    # Use tqdm here based on the number of rows AI!!
     while True:
         # Fetch batch from DuckDB
         batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
