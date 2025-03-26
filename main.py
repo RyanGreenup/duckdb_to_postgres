@@ -44,27 +44,27 @@ def batch_upload_data(
     # Process data with progress bar
     with tqdm(total=num_rows, desc="Uploading data") as pbar:
         while True:
-        # Fetch batch from DuckDB
-        batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
-        df = connection.execute(batch_query).pl()
+            # Fetch batch from DuckDB
+            batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
+            df = connection.execute(batch_query).pl()
 
-        # Break loop if no more data
-        if len(df) == 0:
-            break
+            # Break loop if no more data
+            if len(df) == 0:
+                break
 
-        # Print the DataFrame
-        print(df)
+            # Print the DataFrame
+            print(df)
 
-        # Create the Database if it doesn't exist
+            # Create the Database if it doesn't exist
 
-        # df.write_database(table_name="invento
-        # conn)
-        df.write_database(table_name, connection=conn_uri)
+            # df.write_database(table_name="invento
+            # conn)
+            df.write_database(table_name, connection=conn_uri)
 
-        # Update offset, batch number, and progress bar
-        offset += batch_size
-        batch_number += 1
-        pbar.update(min(batch_size, len(df)))
+            # Update offset, batch number, and progress bar
+            offset += batch_size
+            batch_number += 1
+            pbar.update(min(batch_size, len(df)))
 
     # Clean up
     connection.close()
