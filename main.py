@@ -85,8 +85,62 @@ def batch_upload_data(
     # Clean up
     connection.close()
 
-# Finish this function AI!
-def create_table_if_not_exists(conn_string: str, database_name: str) -> bool:
+def create_table_if_not_exists(conn_string: str, table_name: str, schema: str = None) -> bool:
+    """
+    Check if a table exists and create it if it doesn't.
+
+    Args:
+        conn_string: PostgreSQL connection string to connect to the server
+        table_name: Name of the table to check/create
+        schema: Schema name (default is public)
+
+    Returns:
+        True if the table was created, False if it already existed
+    """
+    import psycopg2
+    from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+
+    schema = schema or "public"
+    
+    try:
+        # Connect to the database
+        conn = psycopg2.connect(conn_string)
+        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
+        cursor = conn.cursor()
+
+        # Check if table exists
+        cursor.execute(
+            "SELECT 1 FROM information_schema.tables "
+            "WHERE table_schema = %s AND table_name = %s",
+            (schema, table_name)
+        )
+        exists = cursor.fetchone() is not None
+
+        if not exists:
+            # Create the table with a basic schema
+            # This should be customized based on your actual data structure
+            cursor.execute(f"""
+                CREATE TABLE {schema}.{table_name} (
+                    id SERIAL PRIMARY KEY,
+                    name VARCHAR(255) NOT NULL,
+                    quantity INTEGER,
+                    price DECIMAL(10, 2),
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            print(f"Table '{schema}.{table_name}' created successfully")
+            cursor.close()
+            conn.close()
+            return True
+        else:
+            print(f"Table '{schema}.{table_name}' already exists")
+            cursor.close()
+            conn.close()
+            return False
+
+    except Exception as e:
+        print(f"Error creating table: {e}")
+        return False
 
 def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
     """
