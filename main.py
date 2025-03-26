@@ -85,6 +85,8 @@ def batch_upload_data(
     # Clean up
     connection.close()
 
+# Finish this function AI!
+def create_table_if_not_exists(conn_string: str, database_name: str) -> bool:
 
 def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
     """
