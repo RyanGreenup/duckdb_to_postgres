@@ -1,6 +1,7 @@
 import duckdb
 from duckdb import DuckDBPyConnection
 import polars as pl
+from tqdm import tqdm
 
 
 def main():
@@ -40,8 +41,9 @@ def batch_upload_data(
     # Get the number of rows with SELECT COUNT(1) FROM table_name
     num_rows = connection.execute("SELECT COUNT(1) FROM inventory").df().fetchone()[0]
 
-    # Use tqdm here based on the number of rows AI!!
-    while True:
+    # Process data with progress bar
+    with tqdm(total=num_rows, desc="Uploading data") as pbar:
+        while True:
         # Fetch batch from DuckDB
         batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
         df = connection.execute(batch_query).pl()
@@ -59,9 +61,10 @@ def batch_upload_data(
         # conn)
         df.write_database(table_name, connection=conn_uri)
 
-        # Update offset and batch number
+        # Update offset, batch number, and progress bar
         offset += batch_size
         batch_number += 1
+        pbar.update(min(batch_size, len(df)))
 
     # Clean up
     connection.close()
