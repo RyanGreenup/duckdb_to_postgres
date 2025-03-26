@@ -37,9 +37,8 @@ def batch_upload_data(
     conn_uri = make_conn_string(user, password, host, port, database)
     create_database_if_not_exists(conn_uri_base, "delme")
 
-    # Finish this line by getting the number of variables AI!
     # Get the number of rows with SELECT COUNT(1) FROM table_name
-    num_rows =
+    num_rows = connection.execute("SELECT COUNT(1) FROM inventory").fetchone()[0]
 
     while True:
         # Fetch batch from DuckDB
