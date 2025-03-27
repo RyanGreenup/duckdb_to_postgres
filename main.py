@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import duckdb
 from duckdb import DuckDBPyConnection
+from pathlib import Path
 from tqdm.auto import tqdm
 import os
 import typer
@@ -40,7 +41,7 @@ def main(
     Batch upload data from DuckDB to PostgreSQL.
     """
     # Load environment variables from .env file
-    load_dotenv()
+    _ = load_dotenv()
 
     # Connect to database
     connection = duckdb.connect(db_path)
