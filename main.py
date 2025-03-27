@@ -26,7 +26,7 @@ def main(
     ] = "5432",
     pg_database: Annotated[
         str, typer.Option("--database", "-d", help="PostgreSQL database name")
-    ] = "postgres",
+    ] = "__duckdb_upload",
     table_name: Annotated[
         str,
         typer.Option(
@@ -38,21 +38,29 @@ def main(
     ] = 100000,
 ):
     """
-    Batch upload data from DuckDB to PostgreSQL.
+    # Batch upload data from DuckDB to PostgreSQL.
+
+    ## Overview
 
     This tool transfers data from a DuckDB database to PostgreSQL in batches to
     efficiently handle large datasets. It automatically creates the target database
     and table if they don't exist, matching the schema from DuckDB.
 
-    Authentication:
+    ## Authentication:
+
     - Username and connection details are provided as parameters
     - Password is read from the $PGPASSWORD environment variable
 
-    The process:
+    ## The process
+
     1. Connects to the source DuckDB database
     2. Creates the target PostgreSQL database if needed
     3. Creates the target table with matching schema if needed
     4. Transfers data in configurable batches with progress reporting
+
+    ## Note
+
+    This will not handle
     """
     # Load environment variables from .env file
     _ = load_dotenv()
@@ -143,7 +151,7 @@ def batch_upload_data(
 
     # Initialize the database if needed
     _ = create_database_if_not_exists(
-        make_conn_string(user, password, host, port, "postgres"), "delme"
+        make_conn_string(user, password, host, port, "postgres"), database
     )
 
     # Initialize the Table if needed

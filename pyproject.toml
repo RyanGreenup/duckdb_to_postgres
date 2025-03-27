@@ -11,6 +11,7 @@ dependencies = [
     "polars>=1.26.0",
     "psycopg2-binary>=2.9.10",
     "pyarrow>=19.0.1",
+    "pytest>=8.3.5",
     "python-dotenv>=1.1.0",
     "sqlalchemy>=2.0.39",
     "tqdm>=4.67.1",
