@@ -1,3 +1,3 @@
-# Load Data
+# Upload 
 
 This script takes a duckdb file and loads it into postgres
