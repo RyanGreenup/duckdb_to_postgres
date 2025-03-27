@@ -69,7 +69,7 @@ def process_batch(
     offset: int,
     conn_uri: str,
     table_name: str,
-    pbar: tqdm[Any],
+    pbar: Any,  # pyright: ignore [reportAny]
 ) -> tuple[int, bool]:
     """
     Process a single batch of data from DuckDB and upload to PostgreSQL.
@@ -95,11 +95,13 @@ def process_batch(
         return offset, False
 
     # Upload to PostgreSQL
-    df.write_database(table_name, connection=conn_uri, if_table_exists="append")
+    _num_affected_rows = df.write_database(
+        table_name, connection=conn_uri, if_table_exists="append"
+    )
 
     # Update offset and progress bar
     new_offset = offset + batch_size
-    pbar.update(min(batch_size, len(df)))
+    _was_displayed = pbar.update(min(batch_size, len(df)))
 
     return new_offset, True
 
@@ -140,7 +142,7 @@ def batch_upload_data(
     )
 
     # Process data with progress bar
-    with tqdm[Any](total=num_rows, desc="Uploading data") as pbar:
+    with tqdm(total=num_rows, desc="Uploading data") as pbar:
         continue_processing = True
         while continue_processing:
             offset, continue_processing = process_batch(
@@ -152,6 +154,8 @@ def batch_upload_data(
     connection.close()
 
 
+
+# Add a docstring AI!
 def create_table_if_not_exists(
     conn_string: str, table_name: str, connection: DuckDBPyConnection
 ) -> None:
