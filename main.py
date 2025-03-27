@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 def main(
     db_path: str = typer.Argument(
-        "/home/ryan/work/gforce/Projects/Pipeline/file.duckdb",
+        "/tmp/data.duckdb",
         help="Path to DuckDB database file",
     ),
     pg_user: str = typer.Option("postgres", "--user", "-u", help="PostgreSQL username"),
@@ -62,11 +62,11 @@ def process_batch(
     offset: int,
     conn_uri: str,
     table_name: str,
-    pbar: tqdm
+    pbar: tqdm,
 ) -> tuple[int, bool]:
     """
     Process a single batch of data from DuckDB and upload to PostgreSQL.
-    
+
     Args:
         connection: DuckDB connection
         query: SQL query to execute
@@ -75,25 +75,25 @@ def process_batch(
         conn_uri: PostgreSQL connection URI
         table_name: Target table name
         pbar: Progress bar object
-        
+
     Returns:
         tuple: (new_offset, continue_processing)
     """
     # Fetch batch from DuckDB
     batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
     df = connection.execute(batch_query).pl()
-    
+
     # Check if we have data
     if len(df) == 0:
         return offset, False
-        
+
     # Upload to PostgreSQL
     df.write_database(table_name, connection=conn_uri, if_table_exists="append")
-    
+
     # Update offset and progress bar
     new_offset = offset + batch_size
     pbar.update(min(batch_size, len(df)))
-    
+
     return new_offset, True
 
 
@@ -111,22 +111,23 @@ def batch_upload_data(
     Table Name is shared between duckdb and postgres
     Creates Database if needed
     """
-    # Example query, modify with your actual table and condition
-    query = "SELECT * FROM inventory"
+    # Base Query
+    query = f"SELECT * FROM {table_name}"
 
     # Initialize an offset for pagination
     offset = 0
     batch_number = 1
 
-    conn_uri_base = make_conn_string(user, password, host, port, "postgres")
+    # Initialize the database if needed
+    create_database_if_not_exists(
+        make_conn_string(user, password, host, port, "postgres"), "delme"
+    )
+
+    # Initialize the Table if needed
     conn_uri = make_conn_string(user, password, host, port, database)
-    create_database_if_not_exists(conn_uri_base, "delme")
-    # Create an empty df for schema
-    df = connection.execute(f"{query} LIMIT 1").pl().limit(0)
-    create_table_if_not_exists(conn_uri_base, table_name, df)
+    create_table_if_not_exists(conn_uri, table_name, connection)
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
-    # TODO swap this for polars and drop the pandas dep
     num_rows = connection.execute("SELECT COUNT(1) FROM inventory").pl().limit().item()
 
     # Process data with progress bar
@@ -143,8 +144,11 @@ def batch_upload_data(
 
 
 def create_table_if_not_exists(
-    conn_string: str, table_name: str, df: pl.DataFrame
+    conn_string: str, table_name: str, connection: DuckDBPyConnection
 ) -> None:
+    # Create an empty df for schema
+    df = connection.execute(f"SELECT * FROM {table_name} LIMIT 1").pl().limit(0)
+
     try:
         df.limit(0).write_database(
             table_name, connection=conn_string, if_table_exists="fail"
