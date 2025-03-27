@@ -2,15 +2,16 @@
 import duckdb
 from duckdb import DuckDBPyConnection
 import polars as pl
-from tqdm import tqdm
+from tqdm.auto import tqdm
 import os
 import typer
-from typing import Optional
+from typing import Any
 from dotenv import load_dotenv
 
 
 def main(
     db_path: str = typer.Argument(
+        # Use string literal instead of function call
         "/tmp/data.duckdb",
         help="Path to DuckDB database file",
     ),
@@ -62,7 +63,7 @@ def process_batch(
     offset: int,
     conn_uri: str,
     table_name: str,
-    pbar: tqdm,
+    pbar: tqdm[Any],
 ) -> tuple[int, bool]:
     """
     Process a single batch of data from DuckDB and upload to PostgreSQL.
@@ -104,7 +105,7 @@ def batch_upload_data(
     password: str,
     port: str,
     database: str,
-    table_name,
+    table_name: str,
     batch_size: int,
 ):
     """
@@ -119,19 +120,19 @@ def batch_upload_data(
     batch_number = 1
 
     # Initialize the database if needed
-    create_database_if_not_exists(
+    _ = create_database_if_not_exists(
         make_conn_string(user, password, host, port, "postgres"), "delme"
     )
 
     # Initialize the Table if needed
     conn_uri = make_conn_string(user, password, host, port, database)
-    create_table_if_not_exists(conn_uri, table_name, connection)
+    _ = create_table_if_not_exists(conn_uri, table_name, connection)
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
-    num_rows = connection.execute("SELECT COUNT(1) FROM inventory").pl().limit().item()
+    num_rows: int = connection.execute(f"SELECT COUNT(1) FROM {table_name}").pl().limit().item()
 
     # Process data with progress bar
-    with tqdm(total=num_rows, desc="Uploading data") as pbar:
+    with tqdm[Any](total=num_rows, desc="Uploading data") as pbar:
         continue_processing = True
         while continue_processing:
             offset, continue_processing = process_batch(
@@ -150,7 +151,7 @@ def create_table_if_not_exists(
     df = connection.execute(f"SELECT * FROM {table_name} LIMIT 1").pl().limit(0)
 
     try:
-        df.limit(0).write_database(
+        _ = df.limit(0).write_database(
             table_name, connection=conn_string, if_table_exists="fail"
         )
     except Exception as e:
@@ -169,8 +170,9 @@ def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
     Returns:
         True if the database was created, False if it already existed
     """
-    import psycopg2
-    from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+    try:
+        import psycopg2
+        from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 
     # Extract connection parameters without the database
     parts = conn_string.split("/")
