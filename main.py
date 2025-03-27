@@ -37,8 +37,16 @@ def main(
         int, typer.Option("--batch-size", "-b", help="Batch size for data upload")
     ] = 100000,
 ):
+    # Rewrite this AI!
     """
     Batch upload data from DuckDB to PostgreSQL.
+
+    This expects the the $PGPASSWORD env var
+
+    This will create a table of the same name as specified in the database
+
+    It will only copy data of that table (e.g. no constraints, triggers or anything like that)
+    This is just for upload.
     """
     # Load environment variables from .env file
     _ = load_dotenv()
@@ -154,21 +162,20 @@ def batch_upload_data(
     connection.close()
 
 
-
 def create_table_if_not_exists(
     conn_string: str, table_name: str, connection: DuckDBPyConnection
 ) -> None:
     """
     Create a table in PostgreSQL if it doesn't already exist.
-    
+
     Uses the schema from the DuckDB table to create an identical
     table structure in PostgreSQL.
-    
+
     Args:
         conn_string: PostgreSQL connection string
         table_name: Name of the table to create
         connection: DuckDB connection to get the schema from
-        
+
     Returns:
         None
     """
