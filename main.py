@@ -27,11 +27,13 @@ def main(
     pg_database: Annotated[
         str, typer.Option("--database", "-d", help="PostgreSQL database name")
     ] = "__duckdb_upload",
-    table_name: Annotated[
+    duckdb_table_name: Annotated[
         str,
-        typer.Option(
-            "--table", "-t", help="Table name (shared between DuckDB and PostgreSQL)"
-        ),
+        typer.Option("--duckdb-table", "-t", help="DuckDB Table name"),
+    ] = "inventory",
+    pg_table_name: Annotated[
+        str,
+        typer.Option("--pg-table", "-a", help="Postgres Table name"),
     ] = "inventory",
     batch_size: Annotated[
         int, typer.Option("--batch-size", "-b", help="Batch size for data upload")
@@ -79,8 +81,9 @@ def main(
         pg_password,
         pg_port,
         pg_database,
-        table_name,
+        duckdb_table_name,
         batch_size,
+        pg_table_name,
     )
 
 
@@ -90,7 +93,7 @@ def process_batch(
     batch_size: int,
     offset: int,
     conn_uri: str,
-    table_name: str,
+    pg_table_name: str,
     pbar: Any,  # pyright: ignore [reportAny]
 ) -> tuple[int, bool]:
     """
@@ -118,7 +121,7 @@ def process_batch(
 
     # Upload to PostgreSQL
     _num_affected_rows = df.write_database(
-        table_name, connection=conn_uri, if_table_exists="append"
+        pg_table_name, connection=conn_uri, if_table_exists="append"
     )
 
     # Update offset and progress bar
@@ -135,15 +138,16 @@ def batch_upload_data(
     password: str,
     port: str,
     database: str,
-    table_name: str,
+    duckdb_table_name: str,
     batch_size: int,
+    pg_table_name: str,
 ):
     """
     Table Name is shared between duckdb and postgres
     Creates Database if needed
     """
     # Base Query
-    query = f"SELECT * FROM {table_name}"
+    query = f"SELECT * FROM {duckdb_table_name}"
 
     # Initialize an offset for pagination
     offset = 0
@@ -156,11 +160,16 @@ def batch_upload_data(
 
     # Initialize the Table if needed
     conn_uri = make_conn_string(user, password, host, port, database)
-    _ = create_table_if_not_exists(conn_uri, table_name, connection)
+    _ = create_table_if_not_exists(
+        conn_uri, duckdb_table_name, connection, pg_table_name
+    )
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
     num_rows: int = (
-        connection.execute(f"SELECT COUNT(1) FROM {table_name}").pl().limit().item()
+        connection.execute(f"SELECT COUNT(1) FROM {duckdb_table_name}")
+        .pl()
+        .limit()
+        .item()
     )
 
     # Process data with progress bar
@@ -168,7 +177,13 @@ def batch_upload_data(
         continue_processing = True
         while continue_processing:
             offset, continue_processing = process_batch(
-                connection, query, batch_size, offset, conn_uri, table_name, pbar
+                connection,
+                query,
+                batch_size,
+                offset,
+                conn_uri,
+                pg_table_name,
+                pbar,
             )
             batch_number += 1
 
@@ -177,7 +192,10 @@ def batch_upload_data(
 
 
 def create_table_if_not_exists(
-    conn_string: str, table_name: str, connection: DuckDBPyConnection
+    conn_string: str,
+    duckdb_table_name: str,
+    connection: DuckDBPyConnection,
+    pg_table_name: str,
 ) -> None:
     """
     Create a table in PostgreSQL if it doesn't already exist.
@@ -194,11 +212,11 @@ def create_table_if_not_exists(
         None
     """
     # Create an empty df for schema
-    df = connection.execute(f"SELECT * FROM {table_name} LIMIT 1").pl().limit(0)
+    df = connection.execute(f"SELECT * FROM {duckdb_table_name} LIMIT 1").pl().limit(0)
 
     try:
         _ = df.limit(0).write_database(
-            table_name, connection=conn_string, if_table_exists="fail"
+            pg_table_name, connection=conn_string, if_table_exists="fail"
         )
     except Exception as e:
         print("Unable to create Table (perhaps it already exists?)")

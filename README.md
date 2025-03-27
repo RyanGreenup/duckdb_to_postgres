@@ -1,14 +1,15 @@
 # DuckDB to PostgreSQL Data Uploader
 
-A command-line utility for efficiently transferring data from DuckDB databases to PostgreSQL in configurable batches.
+A CLI for transferring data from DuckDB to PostgreSQL in batches.
+
+The workflow is to load data from CSV's into Duckdb, clean the data and then puch it up to the database.
 
 ## Features
 
 - Automatic database creation if the target doesn't exist
 - Automatic table creation with matching schema
-- Configurable batch sizes for efficient memory usage
-- Progress bar showing upload status
-- Handles large datasets efficiently
+- Configurable batch sizes for memory sake
+- Progress bar
 
 ## Installation
 
@@ -17,61 +18,51 @@ A command-line utility for efficiently transferring data from DuckDB databases t
 - Python 3.8+
 - DuckDB
 - PostgreSQL server
-- Required Python packages (see below)
 
-### Setup
+
+## Usage
 
 1. Clone this repository:
-   ```bash
-   git clone <repository-url>
-   cd <repository-directory>
-   ```
 
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-   
-   Or if you're using Poetry:
-   ```bash
-   poetry install
-   ```
-
-3. Create a `.env` file with your PostgreSQL password:
+2. Create a `.env` file with your PostgreSQL password:
    ```
    PGPASSWORD=your_password_here
    ```
 
-## Usage
+3. Basic usage:
 
-Basic usage:
+To upload data from `/path/to/your/database.duckdb` into `posgresql:://postgres:pgpassword@localhost:5432/my_new_pg_db` use the following command:
+
 
 ```bash
-python main.py /path/to/your/database.duckdb
+PGPASSWORD=pgpassword                         \
+    uv run --                                 \
+        python main.py                        \
+            /path/to/your/database.duckdb     \
+            -u postgres                       \
+            -h localhost                      \
+            -p 5432                           \
+            -d my_new_pg_db                   \
+            -a pg_table                       \
+            -t my_duckdb_table                \
+            -b 1000
 ```
 
 ### Command-line Options
 
 ```
 Options:
-  -u, --user TEXT       PostgreSQL username [default: postgres]
-  -h, --host TEXT       PostgreSQL host [default: localhost]
-  -p, --port TEXT       PostgreSQL port [default: 5432]
-  -d, --database TEXT   PostgreSQL database name [default: __duckdb_upload]
-  -t, --table TEXT      Table name (shared between DuckDB and PostgreSQL) [default: inventory]
-  -b, --batch-size INTEGER  Batch size for data upload [default: 100000]
-  --help                Show this message and exit.
+  -u, --user TEXT              PostgreSQL username [default: postgres]
+  -h, --host TEXT              PostgreSQL host [default: localhost]
+  -p, --port TEXT              PostgreSQL port [default: 5432]
+  -d, --database TEXT          PostgreSQL database name [default: __duckdb_upload]
+  -t, --duckdb-table TEXT      DuckDB Table name  [default: inventory]
+  -a, --pg-table TEXT          Postgres Table name  [default: inventory]
+  -b, --batch-size INTEGER     Batch size for data upload [default: 100000]
+  --help                       Show this message and exit.
 ```
 
-### Examples
-
-Upload data with custom settings:
-
-```bash
-python main.py /path/to/database.duckdb --user myuser --host db.example.com --database analytics --table customers --batch-size 50000
-```
-
-## How It Works
+## Overview
 
 1. Connects to the source DuckDB database
 2. Creates the target PostgreSQL database if it doesn't exist
