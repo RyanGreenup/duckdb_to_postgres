@@ -55,6 +55,48 @@ def main(
     )
 
 
+def process_batch(
+    connection: DuckDBPyConnection,
+    query: str,
+    batch_size: int,
+    offset: int,
+    conn_uri: str,
+    table_name: str,
+    pbar: tqdm
+) -> tuple[int, bool]:
+    """
+    Process a single batch of data from DuckDB and upload to PostgreSQL.
+    
+    Args:
+        connection: DuckDB connection
+        query: SQL query to execute
+        batch_size: Number of rows to fetch
+        offset: Current offset for pagination
+        conn_uri: PostgreSQL connection URI
+        table_name: Target table name
+        pbar: Progress bar object
+        
+    Returns:
+        tuple: (new_offset, continue_processing)
+    """
+    # Fetch batch from DuckDB
+    batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
+    df = connection.execute(batch_query).pl()
+    
+    # Check if we have data
+    if len(df) == 0:
+        return offset, False
+        
+    # Upload to PostgreSQL
+    df.write_database(table_name, connection=conn_uri, if_table_exists="append")
+    
+    # Update offset and progress bar
+    new_offset = offset + batch_size
+    pbar.update(min(batch_size, len(df)))
+    
+    return new_offset, True
+
+
 def batch_upload_data(
     connection: DuckDBPyConnection,
     user: str,
@@ -89,22 +131,12 @@ def batch_upload_data(
 
     # Process data with progress bar
     with tqdm(total=num_rows, desc="Uploading data") as pbar:
-        while True:
-            # Refactor this code to call a function AI!
-            # Fetch batch from DuckDB
-            batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
-            df = connection.execute(batch_query).pl()
-
-            # Break loop if no more data
-            if len(df) == 0:
-                break
-
-            df.write_database(table_name, connection=conn_uri, if_table_exists="append")
-
-            # Update offset, batch number, and progress bar
-            offset += batch_size
+        continue_processing = True
+        while continue_processing:
+            offset, continue_processing = process_batch(
+                connection, query, batch_size, offset, conn_uri, table_name, pbar
+            )
             batch_number += 1
-            pbar.update(min(batch_size, len(df)))
 
     # Clean up
     connection.close()
