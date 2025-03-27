@@ -10,13 +10,25 @@ from dotenv import load_dotenv
 
 
 def main(
-    db_path: str = typer.Argument("/home/ryan/work/gforce/Projects/Pipeline/file.duckdb", help="Path to DuckDB database file"),
+    db_path: str = typer.Argument(
+        "/home/ryan/work/gforce/Projects/Pipeline/file.duckdb",
+        help="Path to DuckDB database file",
+    ),
     pg_user: str = typer.Option("postgres", "--user", "-u", help="PostgreSQL username"),
     pg_host: str = typer.Option("localhost", "--host", "-h", help="PostgreSQL host"),
     pg_port: str = typer.Option("5432", "--port", "-p", help="PostgreSQL port"),
-    pg_database: str = typer.Option("postgres", "--database", "-d", help="PostgreSQL database name"),
-    table_name: str = typer.Option("inventory", "--table", "-t", help="Table name (shared between DuckDB and PostgreSQL)"),
-    batch_size: int = typer.Option(100000, "--batch-size", "-b", help="Batch size for data upload"),
+    pg_database: str = typer.Option(
+        "postgres", "--database", "-d", help="PostgreSQL database name"
+    ),
+    table_name: str = typer.Option(
+        "inventory",
+        "--table",
+        "-t",
+        help="Table name (shared between DuckDB and PostgreSQL)",
+    ),
+    batch_size: int = typer.Option(
+        100000, "--batch-size", "-b", help="Batch size for data upload"
+    ),
 ):
     """
     Batch upload data from DuckDB to PostgreSQL.
@@ -78,6 +90,7 @@ def batch_upload_data(
     # Process data with progress bar
     with tqdm(total=num_rows, desc="Uploading data") as pbar:
         while True:
+            # Refactor this code to call a function AI!
             # Fetch batch from DuckDB
             batch_query = f"{query} LIMIT {batch_size} OFFSET {offset}"
             df = connection.execute(batch_query).pl()
@@ -86,14 +99,6 @@ def batch_upload_data(
             if len(df) == 0:
                 break
 
-            # Print the DataFrame
-            print(df)
-            print("---------------> " + conn_uri)
-
-            # Create the Database if it doesn't exist
-
-            # df.write_database(table_name="invento
-            # conn)
             df.write_database(table_name, connection=conn_uri, if_table_exists="append")
 
             # Update offset, batch number, and progress bar
