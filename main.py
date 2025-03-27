@@ -5,31 +5,20 @@ import polars as pl
 from tqdm.auto import tqdm
 import os
 import typer
-from typing import Any
+from typing import Any, Annotated
 from dotenv import load_dotenv
 
 
 def main(
-    db_path: str = typer.Argument(
-        # Use string literal instead of function call
-        "/tmp/data.duckdb",
-        help="Path to DuckDB database file",
-    ),
-    pg_user: str = typer.Option("postgres", "--user", "-u", help="PostgreSQL username"),
-    pg_host: str = typer.Option("localhost", "--host", "-h", help="PostgreSQL host"),
-    pg_port: str = typer.Option("5432", "--port", "-p", help="PostgreSQL port"),
-    pg_database: str = typer.Option(
-        "postgres", "--database", "-d", help="PostgreSQL database name"
-    ),
-    table_name: str = typer.Option(
-        "inventory",
-        "--table",
-        "-t",
-        help="Table name (shared between DuckDB and PostgreSQL)",
-    ),
-    batch_size: int = typer.Option(
-        100000, "--batch-size", "-b", help="Batch size for data upload"
-    ),
+    db_path: Annotated[str, typer.Argument(help="Path to DuckDB database file")] = "/tmp/data.duckdb",
+    pg_user: Annotated[str, typer.Option("--user", "-u", help="PostgreSQL username")] = "postgres",
+    pg_host: Annotated[str, typer.Option("--host", "-h", help="PostgreSQL host")] = "localhost",
+    pg_port: Annotated[str, typer.Option("--port", "-p", help="PostgreSQL port")] = "5432",
+    pg_database: Annotated[str, typer.Option("--database", "-d", help="PostgreSQL database name")] = "postgres",
+    table_name: Annotated[str, typer.Option("--table", "-t", 
+                                           help="Table name (shared between DuckDB and PostgreSQL)")] = "inventory",
+    batch_size: Annotated[int, typer.Option("--batch-size", "-b", 
+                                           help="Batch size for data upload")] = 100000,
 ):
     """
     Batch upload data from DuckDB to PostgreSQL.
