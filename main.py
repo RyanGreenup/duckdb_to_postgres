@@ -4,24 +4,33 @@ from duckdb import DuckDBPyConnection
 import polars as pl
 from tqdm import tqdm
 import os
+import typer
+from typing import Optional
 from dotenv import load_dotenv
 
 
-def main():
+def main(
+    db_path: str = typer.Argument("/home/ryan/work/gforce/Projects/Pipeline/file.duckdb", help="Path to DuckDB database file"),
+    pg_user: str = typer.Option("postgres", "--user", "-u", help="PostgreSQL username"),
+    pg_host: str = typer.Option("localhost", "--host", "-h", help="PostgreSQL host"),
+    pg_port: str = typer.Option("5432", "--port", "-p", help="PostgreSQL port"),
+    pg_database: str = typer.Option("postgres", "--database", "-d", help="PostgreSQL database name"),
+    table_name: str = typer.Option("inventory", "--table", "-t", help="Table name (shared between DuckDB and PostgreSQL)"),
+    batch_size: int = typer.Option(100000, "--batch-size", "-b", help="Batch size for data upload"),
+):
+    """
+    Batch upload data from DuckDB to PostgreSQL.
+    """
     # Load environment variables from .env file
     load_dotenv()
 
     # Connect to database
-    connection = duckdb.connect("/home/ryan/work/gforce/Projects/Pipeline/file.duckdb")
+    connection = duckdb.connect(db_path)
 
-    # Get PostgreSQL credentials from environment variables
-    pg_user = os.getenv("PGUSER", "postgres")
+    # Get PostgreSQL password from environment variable
     pg_password = os.getenv("PGPASSWORD", "postgres")
-    pg_host = os.getenv("PGHOST", "localhost")
-    pg_port = os.getenv("PGPORT", "5432")
-    pg_database = os.getenv("PGDATABASE", "postgres")
 
-    # Example usage:
+    # Execute batch upload
     batch_upload_data(
         connection,
         pg_user,
@@ -29,8 +38,8 @@ def main():
         pg_password,
         pg_port,
         pg_database,
-        "inventory",
-        100000,
+        table_name,
+        batch_size,
     )
 
 
@@ -174,4 +183,4 @@ def make_conn_string(
 
 
 if __name__ == "__main__":
-    main()
+    typer.run(main)
