@@ -22,7 +22,16 @@ def main():
     pg_database = os.getenv("PGDATABASE", "postgres")
 
     # Example usage:
-    batch_upload_data(connection, pg_user, pg_host, pg_password, pg_port, pg_database, "inventory")
+    batch_upload_data(
+        connection,
+        pg_user,
+        pg_host,
+        pg_password,
+        pg_port,
+        pg_database,
+        "inventory",
+        100000,
+    )
 
 
 def batch_upload_data(
@@ -33,15 +42,12 @@ def batch_upload_data(
     port: str,
     database: str,
     table_name,
+    batch_size: int,
 ):
     """
     Table Name is shared between duckdb and postgres
     Creates Database if needed
     """
-    # Define batch size
-    batch_size = 5  # Adjust based on your memory capacity and data size
-
-    # Step 2: Query data in batches
     # Example query, modify with your actual table and condition
     query = "SELECT * FROM inventory"
 
@@ -52,6 +58,9 @@ def batch_upload_data(
     conn_uri_base = make_conn_string(user, password, host, port, "postgres")
     conn_uri = make_conn_string(user, password, host, port, database)
     create_database_if_not_exists(conn_uri_base, "delme")
+    # Create an empty df for schema
+    df = connection.execute(f"{query} LIMIT 1").pl().limit(0)
+    create_table_if_not_exists(conn_uri_base, table_name, df)
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
     # TODO swap this for polars and drop the pandas dep
@@ -70,12 +79,13 @@ def batch_upload_data(
 
             # Print the DataFrame
             print(df)
+            print("---------------> " + conn_uri)
 
             # Create the Database if it doesn't exist
 
             # df.write_database(table_name="invento
             # conn)
-            df.write_database(table_name, connection=conn_uri)
+            df.write_database(table_name, connection=conn_uri, if_table_exists="append")
 
             # Update offset, batch number, and progress bar
             offset += batch_size
@@ -85,62 +95,18 @@ def batch_upload_data(
     # Clean up
     connection.close()
 
-def create_table_if_not_exists(conn_string: str, table_name: str, schema: str = None) -> bool:
-    """
-    Check if a table exists and create it if it doesn't.
 
-    Args:
-        conn_string: PostgreSQL connection string to connect to the server
-        table_name: Name of the table to check/create
-        schema: Schema name (default is public)
-
-    Returns:
-        True if the table was created, False if it already existed
-    """
-    import psycopg2
-    from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
-
-    schema = schema or "public"
-    
+def create_table_if_not_exists(
+    conn_string: str, table_name: str, df: pl.DataFrame
+) -> None:
     try:
-        # Connect to the database
-        conn = psycopg2.connect(conn_string)
-        conn.set_isolation_level(ISOLATION_LEVEL_AUTOCOMMIT)
-        cursor = conn.cursor()
-
-        # Check if table exists
-        cursor.execute(
-            "SELECT 1 FROM information_schema.tables "
-            "WHERE table_schema = %s AND table_name = %s",
-            (schema, table_name)
+        df.limit(0).write_database(
+            table_name, connection=conn_string, if_table_exists="fail"
         )
-        exists = cursor.fetchone() is not None
-
-        if not exists:
-            # Create the table with a basic schema
-            # This should be customized based on your actual data structure
-            cursor.execute(f"""
-                CREATE TABLE {schema}.{table_name} (
-                    id SERIAL PRIMARY KEY,
-                    name VARCHAR(255) NOT NULL,
-                    quantity INTEGER,
-                    price DECIMAL(10, 2),
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-                )
-            """)
-            print(f"Table '{schema}.{table_name}' created successfully")
-            cursor.close()
-            conn.close()
-            return True
-        else:
-            print(f"Table '{schema}.{table_name}' already exists")
-            cursor.close()
-            conn.close()
-            return False
-
     except Exception as e:
-        print(f"Error creating table: {e}")
-        return False
+        print("Unable to create Table (perhaps it already exists?)")
+        print(e)
+
 
 def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
     """
