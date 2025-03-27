@@ -155,10 +155,23 @@ def batch_upload_data(
 
 
 
-# Add a docstring AI!
 def create_table_if_not_exists(
     conn_string: str, table_name: str, connection: DuckDBPyConnection
 ) -> None:
+    """
+    Create a table in PostgreSQL if it doesn't already exist.
+    
+    Uses the schema from the DuckDB table to create an identical
+    table structure in PostgreSQL.
+    
+    Args:
+        conn_string: PostgreSQL connection string
+        table_name: Name of the table to create
+        connection: DuckDB connection to get the schema from
+        
+    Returns:
+        None
+    """
     # Create an empty df for schema
     df = connection.execute(f"SELECT * FROM {table_name} LIMIT 1").pl().limit(0)
 
