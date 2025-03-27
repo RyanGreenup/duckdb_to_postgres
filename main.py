@@ -173,6 +173,9 @@ def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
     try:
         import psycopg2
         from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
+    except ImportError:
+        print("Error: psycopg2 module not found. Please install it with 'pip install psycopg2-binary'")
+        return False
 
     # Extract connection parameters without the database
     parts = conn_string.split("/")
