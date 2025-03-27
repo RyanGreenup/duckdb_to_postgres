@@ -37,16 +37,22 @@ def main(
         int, typer.Option("--batch-size", "-b", help="Batch size for data upload")
     ] = 100000,
 ):
-    # Rewrite this AI!
     """
     Batch upload data from DuckDB to PostgreSQL.
 
-    This expects the the $PGPASSWORD env var
+    This tool transfers data from a DuckDB database to PostgreSQL in batches to
+    efficiently handle large datasets. It automatically creates the target database
+    and table if they don't exist, matching the schema from DuckDB.
 
-    This will create a table of the same name as specified in the database
+    Authentication:
+    - Username and connection details are provided as parameters
+    - Password is read from the $PGPASSWORD environment variable
 
-    It will only copy data of that table (e.g. no constraints, triggers or anything like that)
-    This is just for upload.
+    The process:
+    1. Connects to the source DuckDB database
+    2. Creates the target PostgreSQL database if needed
+    3. Creates the target table with matching schema if needed
+    4. Transfers data in configurable batches with progress reporting
     """
     # Load environment variables from .env file
     _ = load_dotenv()
