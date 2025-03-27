@@ -1,24 +1,40 @@
 #!/usr/bin/env python3
 import duckdb
 from duckdb import DuckDBPyConnection
-import polars as pl
 from tqdm.auto import tqdm
 import os
 import typer
 from typing import Any, Annotated
 from dotenv import load_dotenv
+import psycopg2
+from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 
 
 def main(
-    db_path: Annotated[str, typer.Argument(help="Path to DuckDB database file")] = "/tmp/data.duckdb",
-    pg_user: Annotated[str, typer.Option("--user", "-u", help="PostgreSQL username")] = "postgres",
-    pg_host: Annotated[str, typer.Option("--host", "-h", help="PostgreSQL host")] = "localhost",
-    pg_port: Annotated[str, typer.Option("--port", "-p", help="PostgreSQL port")] = "5432",
-    pg_database: Annotated[str, typer.Option("--database", "-d", help="PostgreSQL database name")] = "postgres",
-    table_name: Annotated[str, typer.Option("--table", "-t", 
-                                           help="Table name (shared between DuckDB and PostgreSQL)")] = "inventory",
-    batch_size: Annotated[int, typer.Option("--batch-size", "-b", 
-                                           help="Batch size for data upload")] = 100000,
+    db_path: Annotated[
+        str, typer.Argument(help="Path to DuckDB database file")
+    ] = "/tmp/data.duckdb",
+    pg_user: Annotated[
+        str, typer.Option("--user", "-u", help="PostgreSQL username")
+    ] = "postgres",
+    pg_host: Annotated[
+        str, typer.Option("--host", "-h", help="PostgreSQL host")
+    ] = "localhost",
+    pg_port: Annotated[
+        str, typer.Option("--port", "-p", help="PostgreSQL port")
+    ] = "5432",
+    pg_database: Annotated[
+        str, typer.Option("--database", "-d", help="PostgreSQL database name")
+    ] = "postgres",
+    table_name: Annotated[
+        str,
+        typer.Option(
+            "--table", "-t", help="Table name (shared between DuckDB and PostgreSQL)"
+        ),
+    ] = "inventory",
+    batch_size: Annotated[
+        int, typer.Option("--batch-size", "-b", help="Batch size for data upload")
+    ] = 100000,
 ):
     """
     Batch upload data from DuckDB to PostgreSQL.
@@ -118,7 +134,9 @@ def batch_upload_data(
     _ = create_table_if_not_exists(conn_uri, table_name, connection)
 
     # Get the number of rows with SELECT COUNT(1) FROM table_name
-    num_rows: int = connection.execute(f"SELECT COUNT(1) FROM {table_name}").pl().limit().item()
+    num_rows: int = (
+        connection.execute(f"SELECT COUNT(1) FROM {table_name}").pl().limit().item()
+    )
 
     # Process data with progress bar
     with tqdm[Any](total=num_rows, desc="Uploading data") as pbar:
@@ -159,13 +177,6 @@ def create_database_if_not_exists(conn_string: str, database_name: str) -> bool:
     Returns:
         True if the database was created, False if it already existed
     """
-    try:
-        import psycopg2
-        from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
-    except ImportError:
-        print("Error: psycopg2 module not found. Please install it with 'pip install psycopg2-binary'")
-        return False
-
     # Extract connection parameters without the database
     parts = conn_string.split("/")
     base_conn_string = "/".join(parts[:-1]) + "/postgres"
